@@ -1,0 +1,8 @@
+# Copia estas líneas al final de local.properties (Android Studio crea el archivo con sdk.dir).
+# local.properties NO se sube a GitHub. Los valores deben coincidir con firmware/nodo1-cocina/secrets.h
+MQTT_HOST=broker.hivemq.com
+MQTT_PORT=8883
+MQTT_USER=
+MQTT_PASS=
+HOME_ID=CAMBIAR_ID_HOGAR
+HMAC_KEY=CAMBIAR_CLAVE_HMAC

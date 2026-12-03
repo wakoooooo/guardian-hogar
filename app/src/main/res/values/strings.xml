@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Guardián del Hogar</string>
+    <string name="channel_alarm">Alarmas de gas</string>
+    <string name="channel_alarm_desc">Avisos de emergencia de gas y eventos del hogar</string>
+</resources>

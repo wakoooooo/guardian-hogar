@@ -1,0 +1,49 @@
+rules_version = '2';
+// Reglas de seguridad de Cloud Firestore – Guardián del Hogar
+// Control de acceso (ISO/IEC 27400 / 27001 A.5.15): solo usuarios autenticados, con correo verificado
+// y registrados en la colección "miembros" pueden leer o escribir. Mínimo privilegio por rol.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isMember() {
+      return signedIn() && exists(/databases/$(database)/documents/miembros/$(myEmail()));
+    }
+    function isAdmin() {
+      return isMember() && get(/databases/$(database)/documents/miembros/$(myEmail())).data.rol == 'admin';
+    }
+
+    // Miembros: cada uno puede leer su propia ficha; solo el admin agrega o modifica.
+    match /miembros/{email} {
+      allow read: if isMember() || (signedIn() && email == myEmail());
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['nombre', 'rol'])
+        && request.resource.data.rol in ['admin', 'observador'];
+    }
+
+    // Lecturas del sensor: inmutables (integridad). Se permite reescribir solo con datos idénticos
+    // porque dos teléfonos pueden guardar la misma lectura (id = origen_seq).
+    match /lecturas/{id} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['gas', 'temp', 'hum', 'ext', 'alarm', 'ts', 'src', 'seq'])
+        && request.resource.data.gas is int && request.resource.data.gas >= 0 && request.resource.data.gas <= 4095
+        && request.resource.data.ts is int
+        && request.resource.data.ext is bool && request.resource.data.alarm is bool;
+      allow update: if isMember() && request.resource.data == resource.data;
+      allow delete: if false;
+    }
+
+    // Eventos (auditoría): el autor debe ser quien escribe; no se pueden modificar ni borrar.
+    match /eventos/{id} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.autorEmail == myEmail()
+        && request.resource.data.detalle is string && request.resource.data.detalle.size() <= 200;
+      allow update, delete: if false;
+    }
+  }
+}

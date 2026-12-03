@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Escudo -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,26 L78,35 L78,53 C78,68 67,79 54,83 C41,79 30,68 30,53 L30,35 Z"/>
+    <!-- Casa -->
+    <path android:fillColor="#0F4C5C"
+        android:pathData="M54,40 L67,51 L63,51 L63,64 L57,64 L57,56 L51,56 L51,64 L45,64 L45,51 L41,51 Z"/>
+    <!-- Llama (gas) -->
+    <path android:fillColor="#E36414"
+        android:pathData="M54,67 C51,67 49,69.5 49,72 C49,75 51.5,77 54,77 C56.5,77 59,75 59,72 C59,69 56,68 56,64 C55,66 54,66.5 54,67 Z"/>
+</vector>

@@ -1,0 +1,2 @@
+Proyecto Wokwi: https://wokwi.com/projects/new/esp32
+Archivos a copiar: sketch.ino, diagram.json, libraries.txt y secrets.h (crear desde secrets.example.h)
