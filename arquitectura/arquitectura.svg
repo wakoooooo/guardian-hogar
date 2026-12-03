@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <filter id="s" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="760" fill="#f8fafc"/>
+  <text x="640" y="48" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a">Guardián del Hogar · Arquitectura del sistema</text>
+  <text x="640" y="76" text-anchor="middle" font-size="15" fill="#64748b">TI3042 Aplicaciones Móviles para IoT · INACAP</text>
+
+  <!-- ESP32 -->
+  <g filter="url(#s)">
+    <rect x="40" y="110" width="340" height="470" rx="14" fill="#fff" stroke="#0f766e" stroke-width="2"/>
+    <path d="M40,124 a14,14 0 0 1 14,-14 h312 a14,14 0 0 1 14,14 v34 h-340 z" fill="#0f766e"/>
+  </g>
+  <text x="210" y="142" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Nodo ESP32 · Cocina</text>
+  <text x="62" y="190" font-size="14" font-weight="700" fill="#0f766e">ENTRADAS</text>
+  <text x="62" y="214" font-size="14" fill="#334155">Sensor de gas MQ2 (GPIO 34)</text>
+  <text x="62" y="236" font-size="14" fill="#334155">Temperatura y humedad DHT22 (GPIO 15)</text>
+  <text x="62" y="258" font-size="14" fill="#334155">Pulsador para silenciar (GPIO 4)</text>
+  <text x="62" y="296" font-size="14" font-weight="700" fill="#0f766e">SALIDAS</text>
+  <text x="62" y="320" font-size="14" fill="#334155">Relé del extractor (GPIO 26)</text>
+  <text x="62" y="342" font-size="14" fill="#334155">LED de alarma (GPIO 27)</text>
+  <text x="62" y="364" font-size="14" fill="#334155">Buzzer (GPIO 25)</text>
+  <text x="62" y="402" font-size="14" font-weight="700" fill="#0f766e">LÓGICA LOCAL</text>
+  <text x="62" y="426" font-size="14" fill="#334155">Alarma automática sin internet</text>
+  <text x="62" y="448" font-size="14" fill="#334155">Buffer offline de 60 lecturas</text>
+  <text x="62" y="470" font-size="14" fill="#334155">Firma HMAC-SHA256 y anti-repetición</text>
+  <rect x="62" y="500" width="296" height="56" rx="8" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text x="210" y="523" text-anchor="middle" font-size="13" fill="#0f766e" font-weight="600">Simulado en Wokwi</text>
+  <text x="210" y="543" text-anchor="middle" font-size="13" fill="#0f766e">Monitor serial (UART) para pruebas</text>
+
+  <!-- Broker -->
+  <g filter="url(#s)">
+    <rect x="490" y="110" width="300" height="250" rx="14" fill="#fff" stroke="#7c3aed" stroke-width="2"/>
+    <path d="M490,124 a14,14 0 0 1 14,-14 h272 a14,14 0 0 1 14,14 v34 h-300 z" fill="#7c3aed"/>
+  </g>
+  <text x="640" y="142" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Broker MQTT · HiveMQ</text>
+  <text x="640" y="186" text-anchor="middle" font-size="14" fill="#334155">broker.hivemq.com · puerto 8883 (TLS)</text>
+  <text x="512" y="220" font-size="14" font-weight="700" fill="#7c3aed">TÓPICOS gh/&lt;hogar&gt;/...</text>
+  <text x="512" y="244" font-size="14" fill="#334155">telemetria · lecturas del nodo</text>
+  <text x="512" y="266" font-size="14" fill="#334155">cmd · comandos de la app</text>
+  <text x="512" y="288" font-size="14" fill="#334155">ack · confirmaciones y latencia</text>
+  <text x="512" y="310" font-size="14" fill="#334155">estado · ONLINE / OFFLINE (LWT)</text>
+  <text x="512" y="332" font-size="14" fill="#334155">app · avisos entre teléfonos</text>
+
+  <!-- Apps -->
+  <g filter="url(#s)">
+    <rect x="900" y="110" width="340" height="200" rx="14" fill="#fff" stroke="#2563eb" stroke-width="2"/>
+    <path d="M900,124 a14,14 0 0 1 14,-14 h312 a14,14 0 0 1 14,14 v34 h-340 z" fill="#2563eb"/>
+  </g>
+  <text x="1070" y="142" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">App Android · Administrador</text>
+  <text x="922" y="190" font-size="14" fill="#334155">Kotlin · Jetpack Compose · MVVM</text>
+  <text x="922" y="214" font-size="14" fill="#334155">Panel en tiempo real e historial</text>
+  <text x="922" y="238" font-size="14" fill="#334155">Control del extractor y alarma</text>
+  <text x="922" y="262" font-size="14" fill="#334155">Notificaciones de emergencia</text>
+  <text x="922" y="286" font-size="14" fill="#334155">Android 7.0 a Android 16</text>
+
+  <rect x="990" y="360" width="250" height="110" rx="14" fill="#fff" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="1115" y="395" text-anchor="middle" font-size="17" font-weight="700" fill="#2563eb">App Android · Observador</text>
+  <text x="1115" y="422" text-anchor="middle" font-size="14" fill="#334155">Otros integrantes de la familia</text>
+  <text x="1115" y="446" text-anchor="middle" font-size="14" fill="#334155">Reciben alarmas y avisos</text>
+
+  <!-- Firebase -->
+  <g filter="url(#s)">
+    <rect x="490" y="560" width="750" height="150" rx="14" fill="#fff" stroke="#d97706" stroke-width="2"/>
+    <path d="M490,574 a14,14 0 0 1 14,-14 h722 a14,14 0 0 1 14,14 v34 h-750 z" fill="#d97706"/>
+  </g>
+  <text x="865" y="592" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Firebase (Google Cloud)</text>
+  <rect x="512" y="622" width="340" height="70" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="682" y="650" text-anchor="middle" font-size="15" font-weight="700" fill="#92400e">Authentication</text>
+  <text x="682" y="674" text-anchor="middle" font-size="14" fill="#334155">Correo verificado o cuenta Google</text>
+  <rect x="878" y="622" width="340" height="70" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="1048" y="650" text-anchor="middle" font-size="15" font-weight="700" fill="#92400e">Cloud Firestore</text>
+  <text x="1048" y="674" text-anchor="middle" font-size="14" fill="#334155">miembros · lecturas · eventos (offline)</text>
+
+  <!-- Flechas -->
+  <line x1="384" y1="235" x2="486" y2="235" stroke="#475569" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="435" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MQTT/TLS</text>
+  <text x="435" y="262" text-anchor="middle" font-size="12" fill="#475569">tramas GH1</text>
+  <text x="435" y="278" text-anchor="middle" font-size="12" fill="#475569">firmadas</text>
+
+  <line x1="794" y1="210" x2="896" y2="210" stroke="#475569" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="845" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MQTT/TLS</text>
+
+  <path d="M700,364 C700,420 880,415 986,415" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="7 5" marker-start="url(#a)" marker-end="url(#a)"/>
+
+  <line x1="1115" y1="314" x2="1115" y2="356" stroke="#475569" stroke-width="2" stroke-dasharray="7 5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1127" y="340" font-size="12" fill="#475569">avisos (EVT)</text>
+
+  <path d="M1115,474 L1115,556" fill="none" stroke="#475569" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path d="M1244,250 H1264 V640 H1244" fill="none" stroke="#475569" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1105" y="508" text-anchor="end" font-size="13" font-weight="700" fill="#0f172a">HTTPS/TLS</text>
+  <text x="1105" y="526" text-anchor="end" font-size="12" fill="#475569">Firebase SDK</text>
+
+  <!-- Leyenda -->
+  <rect x="40" y="610" width="400" height="100" rx="10" fill="#fff" stroke="#e2e8f0"/>
+  <text x="60" y="638" font-size="14" font-weight="700" fill="#0f172a">Seguridad (ISO/IEC 27400)</text>
+  <text x="60" y="662" font-size="13" fill="#334155">TLS en todas las conexiones · HMAC-SHA256</text>
+  <text x="60" y="682" font-size="13" fill="#334155">Anti-repetición · roles en reglas de Firestore</text>
+  <text x="60" y="700" font-size="13" fill="#334155">El nodo protege aunque se caiga internet</text>
+</svg>

@@ -12,7 +12,6 @@ Aplicación Android (Kotlin) + ESP32 para **detectar fugas de gas en el hogar y 
 | Nube | **Firebase Authentication** (correo y Google) · **Cloud Firestore** (con caché offline) |
 | Compatibilidad | Android 7.0 (API 24) → Android 16 (API 36) · arm64 / armv7 / x86 / x86_64 |
 
-Informe completo: [docs/INFORME.md](docs/INFORME.md) · Mockup: [docs/mockup.html](docs/mockup.html) · Guion del video: [docs/GUION-VIDEO.md](docs/GUION-VIDEO.md)
 
 ## Funcionalidades
 
@@ -30,13 +29,9 @@ Informe completo: [docs/INFORME.md](docs/INFORME.md) · Mockup: [docs/mockup.htm
 
 ## Arquitectura
 
-```
-ESP32 (Wokwi) ──MQTT/TLS──► Broker HiveMQ ◄──MQTT/TLS── Android 1 ◄─┐
-   UART (monitor serial)                    ◄──MQTT/TLS── Android 2 ◄─┤ Firebase Auth + Firestore
-                                                                       (HTTPS)
-```
+![Arquitectura del sistema](arquitectura/arquitectura.png)
 
-Protocolo de tramas: `GH1|origen|seq|CMD|payload|hmac` → ver [docs/INFORME.md §2.2](docs/INFORME.md).
+Protocolo de tramas seriales firmadas: `GH1|origen|seq|CMD|payload|hmac`, donde `hmac` es HMAC-SHA256 (16 hex) sobre el resto de la trama y `seq` es creciente por origen (anti-repetición; las tramas de la app vencen a los 120 s).
 
 ---
 
@@ -101,7 +96,7 @@ Protocolo de tramas: `GH1|origen|seq|CMD|payload|hmac` → ver [docs/INFORME.md 
 ```
 app/                      Aplicación Android (Kotlin)
 firmware/nodo1-cocina/    Firmware ESP32 + circuito Wokwi
-docs/                     Informe, mockup y guion del video
+arquitectura/             Diagrama de arquitectura (PNG y SVG)
 firestore.rules           Reglas de seguridad de Firestore
 ```
 

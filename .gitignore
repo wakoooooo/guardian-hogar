@@ -16,3 +16,6 @@ app/release/
 # Secretos: nunca al repositorio
 app/google-services.json
 firmware/**/secrets.h
+
+# Documentos de la entrega (solo locales)
+docs/
