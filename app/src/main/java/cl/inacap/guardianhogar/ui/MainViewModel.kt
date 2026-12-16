@@ -6,6 +6,7 @@ import android.util.Patterns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.inacap.guardianhogar.BuildConfig
+import cl.inacap.guardianhogar.data.AppPrefs
 import cl.inacap.guardianhogar.data.AuthRepository
 import cl.inacap.guardianhogar.data.ConnState
 import cl.inacap.guardianhogar.data.Evento
@@ -18,6 +19,7 @@ import cl.inacap.guardianhogar.data.MqttRepository
 import cl.inacap.guardianhogar.data.Role
 import cl.inacap.guardianhogar.data.Telemetry
 import cl.inacap.guardianhogar.notify.AlertNotifier
+import cl.inacap.guardianhogar.notify.Haptics
 import cl.inacap.guardianhogar.security.FrameCodec
 import cl.inacap.guardianhogar.security.ReplayGuard
 import com.google.firebase.auth.FirebaseAuthException
@@ -44,6 +46,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val guard = ReplayGuard()
     private val key = BuildConfig.HMAC_KEY
     private val ctx: Context get() = getApplication()
+
+    // ---------------------------------------------------------------- Preferencias locales (ER03)
+    private val prefs = AppPrefs(app)
+    val onboardingDone: StateFlow<Boolean> = prefs.onboardingDone
+    val canaryName: StateFlow<String> = prefs.canaryName
+    val vibrate: StateFlow<Boolean> = prefs.vibrate
+    fun finishOnboarding(name: String) { prefs.setCanaryName(name); prefs.setOnboardingDone(true) }
+    fun replayOnboarding() = prefs.setOnboardingDone(false)
+    fun renameCanary(name: String) { prefs.setCanaryName(name); toast("Ahora se llama ${prefs.canaryName.value}") }
+    fun setVibrate(on: Boolean) = prefs.setVibrate(on)
 
     // ---------------------------------------------------------------- Estado de sesión
     private val refreshUser = MutableStateFlow(0)
@@ -100,6 +112,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var lastSaved: Telemetry? = null
     private var alarmActive = false
+    private var warnActive = false
 
     init {
         viewModelScope.launch {
@@ -153,6 +166,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     hum = j.optDouble("h", -1.0),
                     extractor = j.optInt("ext") == 1,
                     alarm = j.optInt("alarm") == 1,
+                    // Campos nuevos del firmware ER03; con el firmware anterior se deducen o se asumen correctos
+                    warn = if (j.has("warn")) j.optInt("warn") == 1 else (j.optInt("alarm") == 0 && j.optInt("gas") >= GAS_WARN),
+                    dhtOk = j.optInt("dht", 1) == 1,
                     buzzerOn = j.optInt("buz", 1) == 1,
                     intervalS = j.optInt("int", 5),
                     ts = j.optLong("ts"),
@@ -164,9 +180,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (!t.buffered) {
                     _telemetry.value = t
                     _nodeOnline.value = true
-                    if (t.alarm && !alarmActive) AlertNotifier.gasAlarm(ctx, t.gas)
-                    if (!t.alarm && alarmActive) AlertNotifier.gasNormal(ctx)
+                    if (t.alarm && !alarmActive) {
+                        AlertNotifier.gasAlarm(ctx, t.gas)
+                        if (prefs.vibrate.value) Haptics.alarm(ctx)
+                    }
+                    if (t.warn && !warnActive && !t.alarm) AlertNotifier.gasWarn(ctx)
+                    if (!t.alarm && !t.warn && (alarmActive || warnActive)) AlertNotifier.gasNormal(ctx)
                     alarmActive = t.alarm
+                    warnActive = t.warn
                 }
                 maybeSave(t)
             }
@@ -178,7 +199,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val latency = System.currentTimeMillis() - ref
                 if (latency in 0..60_000) {
                     _lastLatency.value = latency
-                    toast("${if (ok) "OK" else "Rechazado"} - ESP32: $msg ($latency ms)")
+                    toast(if (ok) "Listo: ${friendlyAck(msg)}" else friendlyReject(msg))
                 }
             }
             "EVT" -> {
@@ -207,9 +228,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- Acciones IoT
     fun sendCommand(cmd: String, payload: String = "", label: String) {
         val m = member ?: return
-        if (m.role != Role.ADMIN) { toast("Tu rol (${m.role.label}) no permite controlar el dispositivo"); return }
+        if (m.role != Role.ADMIN) { toast("Solo quien administra la casa puede hacer esto"); return }
         val seq = mqtt.sendCommand(mqtt.topicCmd, cmd, payload)
-        if (seq == null) toast("Sin conexión: comando en cola, se enviará al reconectar")
+        if (seq == null) toast("Sin internet: lo enviaremos apenas vuelva la conexión")
         fs.logEvento("COMANDO", label, m)
     }
 
@@ -222,7 +243,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .put("detalle", "$nombre está atendiendo la alarma de gas").toString()
         mqtt.sendCommand(mqtt.topicApp, "EVT", evt)
         fs.logEvento("ALARMA_ATENDIDA", "$nombre atendió la alarma", m)
-        toast("Avisaste a los demás miembros")
+        toast("Avisamos a tu familia que estás atendiendo")
     }
 
     fun sendNotice(text: String) {
@@ -315,7 +336,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 
+    /** Traduce las confirmaciones técnicas del nodo a lenguaje simple. */
+    private fun friendlyAck(msg: String): String = when {
+        msg.contains("pong", true) -> "el sensor de la cocina responde"
+        msg.contains("temperatura", true) -> "sigue encendido porque hace mucho calor"
+        msg.contains("silenc", true) -> "alarma sonora silenciada"
+        msg.contains("intervalo", true) -> "frecuencia de lectura actualizada"
+        else -> msg
+    }
+
+    private fun friendlyReject(msg: String): String = when {
+        msg.contains("emergencia", true) -> "Por seguridad, el extractor no se apaga mientras haya gas"
+        msg.contains("vencida", true) -> "La orden llegó tarde y se descartó por seguridad. Inténtalo otra vez."
+        else -> "No se pudo: $msg"
+    }
+
     companion object {
+        const val GAS_WARN = 1500
+        const val GAS_ALARM = 2000
         fun isStrongPassword(p: String) = p.length >= 8 && p.any { it.isLetter() } && p.any { it.isDigit() }
     }
 }

@@ -7,6 +7,8 @@ data class Telemetry(
     val hum: Double,
     val extractor: Boolean,
     val alarm: Boolean,
+    val warn: Boolean,       // prealarma: gas elevado bajo el umbral de emergencia (firmware ER03)
+    val dhtOk: Boolean,      // false si el DHT22 falló 3 lecturas seguidas (firmware ER03)
     val buzzerOn: Boolean,
     val intervalS: Int,
     val ts: Long,            // epoch (s) según el ESP32 (0 = sin hora)

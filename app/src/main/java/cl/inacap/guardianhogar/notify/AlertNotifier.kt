@@ -15,7 +15,10 @@ import cl.inacap.guardianhogar.MainActivity
 import cl.inacap.guardianhogar.R
 
 object AlertNotifier {
-    private const val CHANNEL = "alarmas"
+    // v2 (ER03): el canal nuevo incluye vibración con patrón de emergencia. Los canales no se pueden
+    // modificar una vez creados, por eso se reemplaza el anterior ("alarmas").
+    private const val CHANNEL = "alarmas_v2"
+    private const val OLD_CHANNEL = "alarmas"
     private const val ID_ALARM = 1
     private const val ID_EVENT = 2
 
@@ -23,8 +26,14 @@ object AlertNotifier {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
                 CHANNEL, context.getString(R.string.channel_alarm), NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = context.getString(R.string.channel_alarm_desc) }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+            ).apply {
+                description = context.getString(R.string.channel_alarm_desc)
+                enableVibration(true)
+                vibrationPattern = Haptics.ALARM_PATTERN
+            }
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.deleteNotificationChannel(OLD_CHANNEL)
+            nm.createNotificationChannel(ch)
         }
     }
 
@@ -48,6 +57,7 @@ object AlertNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(pi)
             .setAutoCancel(true)
+            .apply { if (urgent) setVibrate(Haptics.ALARM_PATTERN) }   // Android 7.x (sin canales)
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, n)
@@ -55,11 +65,16 @@ object AlertNotifier {
     }
 
     fun gasAlarm(context: Context, gas: Int) = show(
-        context, ID_ALARM, "Emergencia de gas",
-        "Nivel de gas $gas. El extractor se activó automáticamente. Ventila y no enciendas interruptores.", true
+        context, ID_ALARM, "Hay gas en la cocina",
+        "El extractor ya se encendió solo. Abre las ventanas y no enciendas luces ni fósforos. (Nivel $gas)", true
     )
 
-    fun gasNormal(context: Context) = show(context, ID_ALARM, "Gas normalizado", "Los niveles volvieron a la normalidad.", false)
+    fun gasWarn(context: Context) = show(
+        context, ID_ALARM, "El aire de la cocina se está cargando",
+        "Hay más gas de lo normal. Revisa que las perillas de la cocina estén cerradas.", false
+    )
+
+    fun gasNormal(context: Context) = show(context, ID_ALARM, "El aire volvió a estar limpio", "Los niveles de gas son normales otra vez.", false)
 
     fun event(context: Context, title: String, text: String) = show(context, ID_EVENT, title, text, false)
 }

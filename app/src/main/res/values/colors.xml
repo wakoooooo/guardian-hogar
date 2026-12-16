@@ -1,3 +1,4 @@
 <resources>
-    <color name="ic_bg">#0F4C5C</color>
+    <color name="ic_bg">#221B12</color>
+    <color name="paper">#F6F1E7</color>
 </resources>

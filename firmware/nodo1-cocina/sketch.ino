@@ -14,6 +14,7 @@
  *  - Transporte 3 (hardware físico): Bluetooth SPP (BluetoothSerial) activando USE_BT_SERIAL.
  *
  * Seguridad funcional: la protección contra gas es LOCAL y autónoma. Funciona sin red.
+ * ER03: prealarma (LED parpadeante desde GAS_WARN) y detección de falla del DHT22 (campo "dht").
  * Nunca se acepta apagar el extractor durante una emergencia de gas.
  */
 
@@ -41,6 +42,8 @@ const int PIN_BUTTON = 4;
 
 const int   GAS_ALARM_ON   = 2000;   // umbral ADC (0-4095) para entrar en emergencia
 const int   GAS_ALARM_OFF  = 1700;   // histéresis para salir
+const int   GAS_WARN       = 1500;   // prealarma: LED parpadea antes de la emergencia (ER03)
+const int   DHT_MAX_FAILS  = 3;      // lecturas fallidas seguidas para declarar falla del DHT22
 const float TEMP_EXT_ON    = 40.0;   // extractor automático por temperatura
 const unsigned long MQTT_RETRY_MS = 5000;
 
@@ -58,6 +61,10 @@ unsigned long lastReport = 0, lastMqttTry = 0, lastWifiTry = 0;
 
 bool netEnabled = true;        // NETOFF/NETON por UART simula pérdida de red (pruebas)
 bool gasAlarm = false;
+bool gasWarn = false;          // prealarma (gas sobre GAS_WARN y bajo el umbral de emergencia)
+bool dhtOk = true;             // false tras DHT_MAX_FAILS lecturas fallidas seguidas
+int  dhtFails = 0;
+bool dhtSimFail = false;       // DHTOFF/DHTON por UART simula una falla del sensor (pruebas)
 bool extractorOn = false;
 bool extractorManual = false;  // forzado por la app
 bool buzzerMuted = false;
@@ -123,9 +130,9 @@ void sendFrame(const String& topic, const String& frame) {
 String telemetryJson(const Reading& r) {
   char json[200];
   snprintf(json, sizeof(json),
-           "{\"gas\":%d,\"t\":%.1f,\"h\":%.1f,\"ext\":%d,\"alarm\":%d,\"buz\":%d,\"int\":%lu,\"ts\":%lu,\"rssi\":%d}",
+           "{\"gas\":%d,\"t\":%.1f,\"h\":%.1f,\"ext\":%d,\"alarm\":%d,\"warn\":%d,\"dht\":%d,\"buz\":%d,\"int\":%lu,\"ts\":%lu,\"rssi\":%d}",
            r.gas, isnan(r.t) ? -99.0 : r.t, isnan(r.h) ? -1.0 : r.h, r.ext ? 1 : 0, r.alarm ? 1 : 0,
-           buzzerMuted ? 0 : 1, intervalMs / 1000, (unsigned long)r.ts, WiFi.isConnected() ? WiFi.RSSI() : 0);
+           (!r.alarm && r.gas >= GAS_WARN) ? 1 : 0, dhtOk ? 1 : 0, buzzerMuted ? 0 : 1, intervalMs / 1000, (unsigned long)r.ts, WiFi.isConnected() ? WiFi.RSSI() : 0);
   return String(json);
 }
 
@@ -141,7 +148,8 @@ void applyOutputs() {
   bool wantExt = gasAlarm || tempHigh || extractorManual;
   extractorOn = wantExt;
   digitalWrite(PIN_RELAY, extractorOn ? HIGH : LOW);
-  digitalWrite(PIN_LED, gasAlarm ? HIGH : LOW);
+  if (gasAlarm) digitalWrite(PIN_LED, HIGH);
+  else if (!gasWarn) digitalWrite(PIN_LED, LOW);   // en prealarma el parpadeo lo maneja loop()
   if (gasAlarm && !buzzerMuted) tone(PIN_BUZZER, 2000);
   else noTone(PIN_BUZZER);
 }
@@ -149,13 +157,26 @@ void applyOutputs() {
 void readSensors() {
   gasRaw = analogRead(PIN_GAS);
   TempAndHumidity th = dht.getTempAndHumidity();
-  if (dht.getStatus() == 0) { tempC = th.temperature; hum = th.humidity; }
+  if (!dhtSimFail && dht.getStatus() == 0) {
+    tempC = th.temperature; hum = th.humidity;
+    dhtFails = 0;
+    if (!dhtOk) { dhtOk = true; Serial.println("[DHT] sensor recuperado"); lastReport = 0; }
+  } else if (++dhtFails >= DHT_MAX_FAILS && dhtOk) {
+    dhtOk = false;
+    tempC = NAN; hum = NAN;              // no usar valores viejos para decidir el extractor
+    Serial.println("[DHT] falla del sensor de temperatura/humedad: revisar conexión");
+    lastReport = 0;
+  }
 
   bool prev = gasAlarm;
   if (!gasAlarm && gasRaw >= GAS_ALARM_ON) gasAlarm = true;
   if (gasAlarm && gasRaw <= GAS_ALARM_OFF) gasAlarm = false;
   if (gasAlarm && !prev) { buzzerMuted = false; Serial.println("!! EMERGENCIA DE GAS: extractor ON, alarma ON"); }
   if (!gasAlarm && prev) Serial.println("Gas normalizado");
+  bool prevWarn = gasWarn;
+  gasWarn = !gasAlarm && gasRaw >= GAS_WARN;
+  if (gasWarn && !prevWarn) { Serial.println("[PRE] gas elevado: prealarma (LED parpadeando)"); lastReport = 0; }
+  if (!gasWarn && prevWarn && !gasAlarm) Serial.println("[PRE] prealarma terminada");
   applyOutputs();
   if (gasAlarm != prev) lastReport = 0;    // reportar de inmediato ante cambio
 }
@@ -186,8 +207,10 @@ void handleFrame(String frame, const char* via) {
   // Comandos de servicio local (solo lectura) por UART
   if (strcmp(via, "UART") == 0) {
     if (frame == "STATUS") { Serial.println(telemetryJson({txSeq, nowEpoch(), gasRaw, tempC, hum, extractorOn, gasAlarm})); return; }
-    if (frame == "HELP") { Serial.println("STATUS | NETOFF | NETON | HELP | tramas firmadas GH1|src|seq|CMD|payload|hmac"); return; }
+    if (frame == "HELP") { Serial.println("STATUS | NETOFF | NETON | DHTOFF | DHTON | HELP | tramas firmadas GH1|src|seq|CMD|payload|hmac"); return; }
     if (frame == "NETOFF") { netEnabled = false; mqtt.publish(topicState.c_str(), "OFFLINE", true); mqtt.disconnect(); Serial.println("Red deshabilitada (prueba de buffer offline)"); return; }
+    if (frame == "DHTOFF") { dhtSimFail = true; Serial.println("Simulando falla del DHT22"); return; }
+    if (frame == "DHTON") { dhtSimFail = false; Serial.println("DHT22 vuelve a leer normalmente"); return; }
     if (frame == "NETON") { netEnabled = true; lastMqttTry = 0; Serial.println("Red habilitada, reconectando..."); return; }
   }
 
@@ -344,6 +367,9 @@ void loop() {
 #if USE_BT_SERIAL
   if (SerialBT.available()) handleFrame(SerialBT.readStringUntil('\n'), "BT");
 #endif
+
+  // Prealarma: LED parpadea (400 ms) sin bloquear el loop
+  if (gasWarn && !gasAlarm) digitalWrite(PIN_LED, (millis() / 400) % 2 ? HIGH : LOW);
 
   static unsigned long lastRead = 0;
   if (millis() - lastRead >= 1000) { lastRead = millis(); readSensors(); }

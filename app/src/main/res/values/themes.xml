@@ -1,5 +1,6 @@
 <resources>
     <style name="Theme.GuardianHogar" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/paper</item>
     </style>
 </resources>
