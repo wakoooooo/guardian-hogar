@@ -154,7 +154,7 @@ fun InicioTab(vm: MainViewModel, member: Member, onOpenCasa: () -> Unit) {
         Text(
             buildString {
                 append(if (t?.extractor == true) "Extractor encendido" else "Extractor apagado")
-                append("  ·  Actualizado ${agoText(ago)}")
+                append(if (ago == null) "  ·  Sin lecturas todavía" else "  ·  Actualizado ${agoText(ago)}")
             },
             style = MaterialTheme.typography.bodySmall, color = Ink3,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center

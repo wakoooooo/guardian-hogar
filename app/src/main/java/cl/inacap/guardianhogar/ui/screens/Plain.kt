@@ -60,9 +60,12 @@ fun agoText(seconds: Long?): String = when {
 fun Telemetry.tempOrNull(): Double? = temp.takeIf { it > -90 && dhtOk }
 fun Telemetry.humOrNull(): Double? = hum.takeIf { it >= 0 && dhtOk }
 
-/** El nodo se considera "sin señal" si pasan 3 intervalos (mínimo 15 s) sin lecturas. */
+/**
+ * Respaldo del aviso "offline" (LWT de MQTT): el nodo se considera "sin señal" si pasan 6 intervalos
+ * (mínimo 60 s) sin lecturas. Es holgado porque un simulador o una WiFi lenta pueden atrasar envíos.
+ */
 fun isStale(t: Telemetry?, now: Long): Boolean {
     if (t == null) return false
-    val limit = maxOf(15, t.intervalS * 3)
+    val limit = maxOf(60, t.intervalS * 6)
     return (now - t.receivedAt) / 1000 > limit
 }

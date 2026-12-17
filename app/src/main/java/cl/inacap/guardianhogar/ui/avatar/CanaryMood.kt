@@ -23,7 +23,7 @@ enum class Mood(val label: String, val tone: Color, val soft: Color) {
     INQUIETO("Atención: gas elevado", Caution, CautionSoft),
     SIN_INTERNET("Sin internet", Sleep, SleepSoft),
     DURMIENDO("Sensor sin señal", Sleep, SleepSoft),
-    ESPERANDO("Conectando", Sleep, SleepSoft),
+    ESPERANDO("Buscando el sensor", Sleep, SleepSoft),
     SIN_SENSOR("Revisar sensor", Caution, CautionSoft),
     CALOR("Hace calor", Caution, CautionSoft),
     FRIO("Hace frío", Cool, CoolSoft),
