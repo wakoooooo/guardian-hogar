@@ -15,6 +15,13 @@ Aplicación Android (Kotlin) + ESP32 para **detectar fugas de gas en el hogar y 
 
 ## Funcionalidades
 
+**Novedades ER03 (rama `er03`):**
+
+- Pantalla principal con un **canario en pixel art** que reacciona a los sensores: tranquilo, inquieto (prealarma), asustado (gas), calor, frío, humedad, extractor encendido, falla del sensor y dormido (nodo sin señal). Se puede acariciar.
+- Interfaz simplificada en 4 pestañas (Inicio, Mi casa, Historial, Familia) con lenguaje cotidiano; lo técnico pasa a **Ajustes > Modo técnico**.
+- Bienvenida de 3 pasos, vibración en alarmas, tipografía Atkinson Hyperlegible y respeto de la opción "quitar animaciones".
+- Firmware: **prealarma** (LED parpadeando desde 1500) y **detección de falla del DHT22** (comandos de prueba `DHTOFF` / `DHTON`).
+
 - Login con correo/contraseña (verificación de correo obligatoria) o con Google.
 - Acceso solo para **miembros autorizados** del hogar, con roles **Administrador** / **Observador**.
 - Panel en tiempo real: gas, temperatura, humedad, extractor, alarma, estado del nodo.
